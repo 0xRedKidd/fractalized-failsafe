@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/access/Ownable.sol";
@@ -37,12 +36,7 @@ contract FractalizedNewMultiSender is Ownable, ReentrancyGuard {
         usdc = IERC20(_usdc);
     }
 
-    /// @notice Pro-rata USDC dividend distribution to holders of `shipTokenAddress`.
-    /// @dev Reverts if the sum of provided holder balances != totalSupply() to guarantee full coverage.
-    /// @param shipTokenAddress ERC20 whose holders receive the USDC.
-    /// @param holders Addresses to read balances from (must cover 100% of supply).
-    /// @param totalDividend Total USDC (6 decimals) to distribute.
-    /// @param installmentId Unique distribution id.
+
     function distributeDividendsProRata(
         address shipTokenAddress,
         address[] calldata holders,
@@ -59,7 +53,7 @@ contract FractalizedNewMultiSender is Ownable, ReentrancyGuard {
         uint256 supply = shipToken.totalSupply();
         if (supply == 0) revert NoSupply();
 
-        // Validate holders first before any transfers
+
         uint256 sumBalances;
         for (uint256 i = 0; i < holders.length; ) {
             address h = holders[i];
@@ -69,16 +63,16 @@ contract FractalizedNewMultiSender is Ownable, ReentrancyGuard {
         }
         if (sumBalances != supply) revert BalancesDoNotSumToSupply();
 
-        // Pull USDC in once after validation
+
         usdc.safeTransferFrom(msg.sender, address(this), totalDividend);
-        // Pro-rata fan-out; add any rounding dust to the last holder
+
         uint256 sent;
         for (uint256 i = 0; i < holders.length; ) {
             address h = holders[i];
             uint256 bal = shipToken.balanceOf(h); // re-read to align with distribution block state
             uint256 share = (totalDividend * bal) / supply;
 
-            // last holder receives any remainder to make totals match exactly
+
             if (i == holders.length - 1) {
                 share = totalDividend - sent;
             }
@@ -95,7 +89,7 @@ contract FractalizedNewMultiSender is Ownable, ReentrancyGuard {
         emit DividendInstalled(shipTokenAddress, totalDividend, block.timestamp, installmentId);
     }
 
-    /// @notice Distributes share tokens to a list of recipients.
+
     function multiSendShares(
         address tokenAddress,
         address[] calldata recipients,
@@ -125,7 +119,7 @@ contract FractalizedNewMultiSender is Ownable, ReentrancyGuard {
         emit SharesInstalled(tokenAddress, totalAmount, block.timestamp, installmentId);
     }
 
-    /// @notice Simple USDC multi-send (unchanged).
+
     function multiSendDividends(
         address tokenAddress,
         address[] calldata recipients,
@@ -152,7 +146,7 @@ contract FractalizedNewMultiSender is Ownable, ReentrancyGuard {
         emit DividendInstalled(tokenAddress, totalAmount, block.timestamp, installmentId);
     }
 
-    /// @notice Allows the owner to withdraw tokens from the contract.
+
     function withdraw(address token, address to, uint256 amount) external onlyOwner nonReentrant {
         if (to == address(0)) revert ZeroRecipient();
         if (amount == 0) revert ZeroAmount();
@@ -160,7 +154,7 @@ contract FractalizedNewMultiSender is Ownable, ReentrancyGuard {
         emit Withdrawn(token, to, amount);
     }
 
-    // ───────────── internal helpers
+
 
     function _validateBatch(address[] calldata recipients, uint256[] calldata amounts) internal pure {
         if (recipients.length != amounts.length) revert LengthMismatch();

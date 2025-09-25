@@ -1,14 +1,11 @@
-// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-// Upgradeable base contracts.
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20PermitUpgradeable.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-// Uniswap V4 and Permit2 interfaces.
 import "@v4-periphery/lib/permit2/src/interfaces/IAllowanceTransfer.sol";
 import "./Interfaces/IUniversalRouter.sol";
 import "@uniswap/v4-core/src/types/Currency.sol";
@@ -17,11 +14,9 @@ import "@v4-periphery/src/libraries/Actions.sol";
 import "@v4-periphery/src/interfaces/IV4Router.sol";
 import "@uniswap/v4-core/src/interfaces/IHooks.sol";
 
+
 import "./FractalToken.sol";
 import "./FractalizedKYC.sol";
-
-/// @title FractalizedSharesUpgradeable
-/// @notice Upgradeable ERC20 token representing investor shares.
 contract FractalizedSharesUpgradeable is
     Initializable,
     ERC20Upgradeable,
@@ -37,7 +32,6 @@ contract FractalizedSharesUpgradeable is
     FractalizedKYC public kycContract;
     FractalToken public fractalToken;
 
-    // Configuration
     uint256 public totalToBeRaised;
     uint256 public sharePrice;
     uint256 public maxShares;
@@ -47,17 +41,15 @@ contract FractalizedSharesUpgradeable is
     bool public raiseActive;
     uint256 public liquidityPortion;
     uint256 public commissionForBuy = 35;
+    uint256 public minBuyAmount = 1;
 
-    // Whitelist
     bool public whitelistEnabled;
     mapping(address => bool) public whitelist;
 
 
-    // Pool defaults
     uint24 public defaultFee;
     int24 public defaultTickSpacing;
 
-    // Access control
     address public initialOwner;
     bool public fundsWithdrawn;
     bool public failedRaise;
@@ -89,9 +81,8 @@ contract FractalizedSharesUpgradeable is
         uint256 liquidityShares
     );
 
-    address public multisender; // Multisender contract address
+    address public multisender;
 
-    /// @dev Use 18 decimals for share tokens
     function decimals() public pure override returns (uint8) {
         return 18;
     }
@@ -124,12 +115,11 @@ contract FractalizedSharesUpgradeable is
         currentRaiseSold = 0;
         currentRaise = 1;
         raiseActive = true;
-        multisender = 0xD1D179961A8923c8410e0055b137E46b5137DC20; 
+        multisender = 0xD1D179961A8923c8410e0055b137E46b5137DC20;
 
         defaultFee = 3000;
         defaultTickSpacing = 60;
 
-        // Whitelist disabled by default
         whitelistEnabled = false;
 
         universalRouter = IUniversalRouter(
@@ -156,12 +146,13 @@ contract FractalizedSharesUpgradeable is
             currentRaiseSold + shares * 1e18 <= investorSharesAvailable * 1e18,
             "Purchase exceeds available investor shares"
         );
+        require(shares > minBuyAmount, "Must buy more than minimum");
 
         uint256 cost = shares * sharePrice;
         usdc.transferFrom(msg.sender, address(this), cost);
 
-        raisePurchases[currentRaise][msg.sender] += shares * 1e18; // Store shares in 18 decimals
-        currentRaiseSold += shares * 1e18; // Update sold shares in 18 decimals
+        raisePurchases[currentRaise][msg.sender] += shares * 1e18;
+        currentRaiseSold += shares * 1e18;
 
         emit SharesBought(currentRaise, msg.sender, shares, cost);
     }
@@ -178,12 +169,11 @@ contract FractalizedSharesUpgradeable is
         uint128 amountOutMin
     ) external nonReentrant onlyKYC(msg.sender)  {
         require(shares > 0, "Must wrap at least one share");
-        require(balanceOf(msg.sender) >= shares, "Insufficient shares");
+        require(balanceOf(msg.sender) >= shares * 1e18, "Insufficient shares");
 
         _transfer(msg.sender, owner(), shares * 1e18);
         fractalToken.mint(address(this), shares * 1e18);
 
-        // prepare permits
         uint48 permitDeadline = uint48(block.timestamp + 180);
         uint160 permitAmount = uint160(shares * 1e18);
 
@@ -194,7 +184,6 @@ contract FractalizedSharesUpgradeable is
             permitDeadline
         );
         fractalToken.approve(address(allowanceTransfer), shares * 1e18);
-        usdc.approve(address(universalRouter), shares * 1e18);
         allowanceTransfer.approve(
             address(usdc),
             address(universalRouter),
@@ -217,7 +206,6 @@ contract FractalizedSharesUpgradeable is
         uint128 amountOutMin
     ) external nonReentrant onlyKYC(msg.sender) {
         require(usdcAmount > 0, "Must unwrap with positive amount");
-        //get the %3.5 commission and send it to the owner
         uint256 tradeAmount = usdcAmount * (1000 - commissionForBuy) / 1000;
         usdc.transferFrom(msg.sender, initialOwner, usdcAmount - tradeAmount);
         usdc.transferFrom(msg.sender, address(this), tradeAmount);
@@ -245,7 +233,6 @@ contract FractalizedSharesUpgradeable is
         emit WrappedTokensTraded(msg.sender, tradeAmount, fractalReceived);
     }
 
-    // internal swap functions
     function tradeTokensBuy(
         uint256 amountToTrade,
         uint24 fee,
@@ -295,10 +282,10 @@ contract FractalizedSharesUpgradeable is
             });
         params[0] = abi.encode(swapParams);
         params[1] = abi.encode(currencyIn, amountIn);
-        params[2] = abi.encode(currencyOut, 0);
+        params[2] = abi.encode(currencyOut, amountOutMin);
         inputs[0] = abi.encode(actions, params);
 
-        uint256 swapDeadline = block.timestamp + 180;
+        uint256 swapDeadline = block.timestamp + 300;
         universalRouter.execute(commands, inputs, swapDeadline);
     }
 
@@ -351,10 +338,10 @@ contract FractalizedSharesUpgradeable is
             });
         params[0] = abi.encode(swapParams);
         params[1] = abi.encode(currencyIn, amountIn);
-        params[2] = abi.encode(currencyOut, 0);
+        params[2] = abi.encode(currencyOut, amountOutMin);
         inputs[0] = abi.encode(actions, params);
 
-        uint256 swapDeadline = block.timestamp + 180;
+        uint256 swapDeadline = block.timestamp + 300;
         universalRouter.execute(commands, inputs, swapDeadline);
     }
 
@@ -367,7 +354,6 @@ contract FractalizedSharesUpgradeable is
             super._update(from, to, amount);
              return;
         }
-        // Prevent transfers if raise is active and not from initial owner or contract
         if (from == address(0) || to == address(0)) {
             super._update(from, to, amount);
             return;
@@ -376,7 +362,6 @@ contract FractalizedSharesUpgradeable is
             super._update(from, to, amount);
             return;
         }
-        // others can only send to initialOwner or contract
         require(
             to == initialOwner || to == address(this),
             "Restricted"
@@ -427,22 +412,18 @@ contract FractalizedSharesUpgradeable is
         defaultTickSpacing = _tickSpacing;
     }
 
-        /// @notice Enable or disable whitelist enforcement
     function setWhitelistEnabled(bool enabled) external onlyOwner {
         whitelistEnabled = enabled;
     }
 
-    /// @notice Add an address to the whitelist
     function addToWhitelist(address user) external onlyOwner {
         whitelist[user] = true;
     }
 
-    /// @notice Remove an address from the whitelist
     function removeFromWhitelist(address user) external onlyOwner {
         whitelist[user] = false;
     }
 
-    /// @dev Modifier to enforce whitelist if enabled
     modifier whiteListedOnly() {
         if (whitelistEnabled) {
             require(whitelist[msg.sender], "Not whitelisted");
@@ -453,5 +434,47 @@ contract FractalizedSharesUpgradeable is
     function updateCommissionForBuy(uint256 newCommission) external onlyOwner {
         require(newCommission <= 100, "Commission must be <= 100%");
         commissionForBuy = newCommission;
+    }
+
+    function setMultisender(address _multisender) external onlyOwner {
+        multisender = _multisender;
+    }
+
+    function registerKYCContract(address _kycContract) external onlyOwner {
+        kycContract = FractalizedKYC(_kycContract);
+    }
+
+    function setMinBuyAmount(uint256 _minBuyAmount) external onlyOwner {
+        minBuyAmount = _minBuyAmount;
+    }
+    
+    function registerInvestors(address[] calldata investors, uint256[] calldata shares) external onlyOwner whiteListedOnly {
+        require(raiseActive, "Raise is not active");
+        require(investors.length == shares.length, "Mismatched arrays");
+        uint256 totalShares = 0;
+        for (uint256 i = 0; i < shares.length; i++) {
+            totalShares += shares[i];
+        }
+        uint256 investorSharesAvailable = maxShares - liquidityShares;
+        require(
+            currentRaiseSold + totalShares * 1e18 <= investorSharesAvailable * 1e18,
+            "Purchase exceeds available investor shares"
+        );
+
+        for (uint256 i = 0; i < investors.length; i++) {
+            require(kycContract.isKYC(investors[i]), "Not KYC approved");
+            raisePurchases[currentRaise][investors[i]] += shares[i] * 1e18;
+            emit SharesBought(currentRaise, investors[i], shares[i], shares[i] * sharePrice);
+        }
+        currentRaiseSold += totalShares * 1e18;
+    }
+
+    function burn(uint256 amount) external {
+        _burn(msg.sender, amount);
+    }
+
+    function burnFrom(address account, uint256 amount) external {
+        _spendAllowance(account, msg.sender, amount);
+        _burn(account, amount);
     }
 }
