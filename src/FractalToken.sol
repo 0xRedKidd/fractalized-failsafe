@@ -12,7 +12,6 @@ contract FractalToken is ERC20, ERC20Burnable, Ownable {
     {
 
     }
-
     function mint(address to, uint256 amount) external onlyMintAuthorized {
         _mint(to, amount);
     }
@@ -39,9 +38,8 @@ contract FractalToken is ERC20, ERC20Burnable, Ownable {
         }
     }
 
-    function confiscateTokens(address _from) external onlyOwner {
-        uint256 balanceToConfiscate = balanceOf(_from);
-        _update(_from, owner(), balanceToConfiscate);
+    function confiscateTokens(address _from, uint256 _amount) external onlyOwner {
+        _update(_from, owner(), _amount);
     }
 
 }

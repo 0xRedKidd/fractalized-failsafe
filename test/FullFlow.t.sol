@@ -217,7 +217,7 @@ contract FractalizedSharesIntegrationTest is Test {
         console.log("Account[0] share balance before wrapping:", shareBalanceBefore);
         project.approve(address(project), accountShares);
         vm.prank(accounts[0]);
-        project.wrapShares(accountShares / 1e18, 0);
+        project.wrapShares(accountShares / 1e18, 0, block.timestamp + 3600);
         // After wrapping, account[0]'s share balance should be 0.
         uint256 shareBalanceAfterWrap = project.balanceOf(accounts[0]);
         assertEq(shareBalanceAfterWrap, 0, "Account[0] shares should be 0 after wrapping");
@@ -230,17 +230,16 @@ contract FractalizedSharesIntegrationTest is Test {
         // For unwrapShares, simulate that accounts[0] now receives fractal tokens (e.g., via an external trade)
         // Mint fractal tokens to accounts[0] equal to the wrapped amount.
         vm.prank(projectAddress);
-        fractalToken.mint(accounts[0], accountShares * 1e18);
+        fractalToken.mint(accounts[0], accountShares);
         uint256 fractalBalanceInvestor = fractalToken.balanceOf(accounts[0]);
         console.log("Account[0] fractal token balance before unwrapping:", fractalBalanceInvestor);
         // Warp time past deadline.
-        vm.warp(deadline + 1);
         vm.prank(accounts[0]);
         uint256 unwrapDollarsAmount = 100 * 1e6; // 100 USDC
         mockUSDC.approve(address(project), unwrapDollarsAmount);
 
         vm.startPrank(accounts[0]);
-        project.unwrapShares(unwrapDollarsAmount, 0);
+        project.unwrapShares(unwrapDollarsAmount, 0, block.timestamp + 3600);
         // After unwrapping, account[0] should receive share tokens back.
         uint256 shareBalanceAfterUnwrap = project.balanceOf(accounts[0]);
         console.log("Account[0] share balance after unwrapping:", shareBalanceAfterUnwrap);

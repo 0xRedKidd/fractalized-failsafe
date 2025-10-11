@@ -166,7 +166,8 @@ contract FractalizedSharesUpgradeable is
 
     function wrapShares(
         uint256 shares,
-        uint128 amountOutMin
+        uint128 amountOutMin,
+        uint256 deadline
     ) external nonReentrant onlyKYC(msg.sender)  {
         require(shares > 0, "Must wrap at least one share");
         require(balanceOf(msg.sender) >= shares * 1e18, "Insufficient shares");
@@ -174,25 +175,24 @@ contract FractalizedSharesUpgradeable is
         _transfer(msg.sender, owner(), shares * 1e18);
         fractalToken.mint(address(this), shares * 1e18);
 
-        uint48 permitDeadline = uint48(block.timestamp + 180);
         uint160 permitAmount = uint160(shares * 1e18);
 
         allowanceTransfer.approve(
             address(fractalToken),
             address(universalRouter),
             permitAmount,
-            permitDeadline
+            uint48(deadline)
         );
         fractalToken.approve(address(allowanceTransfer), shares * 1e18);
         allowanceTransfer.approve(
             address(usdc),
             address(universalRouter),
             permitAmount,
-            permitDeadline
+            uint48(deadline)
         );
 
         uint256 preBalance = usdc.balanceOf(address(this));
-        tradeTokensSell(shares * 1e18, defaultFee, defaultTickSpacing, amountOutMin);
+        tradeTokensSell(shares * 1e18, defaultFee, defaultTickSpacing, amountOutMin, deadline);
         uint256 postBalance = usdc.balanceOf(address(this));
         uint256 outputAmount = postBalance - preBalance;
         usdc.transfer(msg.sender, outputAmount);
@@ -203,26 +203,26 @@ contract FractalizedSharesUpgradeable is
 
     function unwrapShares(
         uint256 usdcAmount,
-        uint128 amountOutMin
+        uint128 amountOutMin,
+        uint256 deadline
     ) external nonReentrant onlyKYC(msg.sender) {
         require(usdcAmount > 0, "Must unwrap with positive amount");
         uint256 tradeAmount = usdcAmount * (1000 - commissionForBuy) / 1000;
         usdc.transferFrom(msg.sender, initialOwner, usdcAmount - tradeAmount);
         usdc.transferFrom(msg.sender, address(this), tradeAmount);
 
-        uint48 permitDeadline = uint48(block.timestamp + 180);
         uint160 permitAmount = uint160(tradeAmount);
 
+        usdc.approve(address(allowanceTransfer), tradeAmount);
         allowanceTransfer.approve(
             address(usdc),
             address(universalRouter),
             permitAmount,
-            permitDeadline
+            uint48(deadline)
         );
-        usdc.approve(address(allowanceTransfer), tradeAmount);
 
         uint256 preBalance = fractalToken.balanceOf(address(this));
-        tradeTokensBuy(tradeAmount, defaultFee, defaultTickSpacing, amountOutMin);
+        tradeTokensBuy(tradeAmount, defaultFee, defaultTickSpacing, amountOutMin, deadline);
         uint256 postBalance = fractalToken.balanceOf(address(this));
         uint256 fractalReceived = postBalance - preBalance;
 
@@ -237,7 +237,8 @@ contract FractalizedSharesUpgradeable is
         uint256 amountToTrade,
         uint24 fee,
         int24 tickSpacing,
-        uint128 amountOutMin
+        uint128 amountOutMin,
+        uint256 deadline
     ) internal {
         PoolKey memory key;
         Currency currencyIn = Currency.wrap(address(usdc));
@@ -285,15 +286,16 @@ contract FractalizedSharesUpgradeable is
         params[2] = abi.encode(currencyOut, amountOutMin);
         inputs[0] = abi.encode(actions, params);
 
-        uint256 swapDeadline = block.timestamp + 300;
-        universalRouter.execute(commands, inputs, swapDeadline);
+
+        universalRouter.execute(commands, inputs, deadline);
     }
 
     function tradeTokensSell(
         uint256 amountToTrade,
         uint24 fee,
         int24 tickSpacing,
-        uint128 amountOutMin
+        uint128 amountOutMin,
+        uint256 deadline
     ) internal {
         PoolKey memory key;
         Currency currencyIn = Currency.wrap(address(fractalToken));
@@ -341,8 +343,8 @@ contract FractalizedSharesUpgradeable is
         params[2] = abi.encode(currencyOut, amountOutMin);
         inputs[0] = abi.encode(actions, params);
 
-        uint256 swapDeadline = block.timestamp + 300;
-        universalRouter.execute(commands, inputs, swapDeadline);
+
+        universalRouter.execute(commands, inputs, deadline);
     }
 
     function _update(
@@ -469,7 +471,7 @@ contract FractalizedSharesUpgradeable is
         currentRaiseSold += totalShares * 1e18;
     }
 
-    function burn(uint256 amount) external {
+    function burn(uint256 amount) public onlyOwner {
         _burn(msg.sender, amount);
     }
 
