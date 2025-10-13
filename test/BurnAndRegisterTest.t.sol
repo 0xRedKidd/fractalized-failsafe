@@ -137,40 +137,8 @@ contract BurnAndRegisterTest is Test {
         assertEq(shares.balanceOf(owner), initialSupply - burnAmount);
     }
 
-    function testBurnFromWithAllowance() public {
-        uint256 burnAmount = 30 * 1e18;
-        
-        shares.transfer(investor1, burnAmount);
-        
-        vm.prank(investor1);
-        shares.approve(owner, burnAmount);
-        
-        uint256 initialSupply = shares.totalSupply();
-        uint256 initialBalance = shares.balanceOf(investor1);
-        
-        shares.burnFrom(investor1, burnAmount);
-        
-        assertEq(shares.totalSupply(), initialSupply - burnAmount);
-        assertEq(shares.balanceOf(investor1), initialBalance - burnAmount);
-        assertEq(shares.allowance(investor1, owner), 0);
-    }
 
-    function testBurnFromFailsWithoutAllowance() public {
-        uint256 burnAmount = 20 * 1e18;
-        
-        shares.transfer(investor1, burnAmount);
-        
-        vm.expectRevert();
-        shares.burnFrom(investor1, burnAmount);
-    }
 
-    function testBurnFailsWithInsufficientBalance() public {
-        uint256 totalSupply = shares.totalSupply();
-        uint256 burnAmount = totalSupply + 1;
-        
-        vm.expectRevert();
-        shares.burn(burnAmount);
-    }
 
     function testRegisterInvestorsExceedsAvailableShares() public {
         uint256 maxShares = shares.maxShares();

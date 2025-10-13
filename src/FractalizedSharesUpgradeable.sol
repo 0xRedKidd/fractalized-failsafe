@@ -184,12 +184,7 @@ contract FractalizedSharesUpgradeable is
             uint48(deadline)
         );
         fractalToken.approve(address(allowanceTransfer), shares * 1e18);
-        allowanceTransfer.approve(
-            address(usdc),
-            address(universalRouter),
-            permitAmount,
-            uint48(deadline)
-        );
+
 
         uint256 preBalance = usdc.balanceOf(address(this));
         tradeTokensSell(shares * 1e18, defaultFee, defaultTickSpacing, amountOutMin, deadline);
@@ -475,8 +470,5 @@ contract FractalizedSharesUpgradeable is
         _burn(msg.sender, amount);
     }
 
-    function burnFrom(address account, uint256 amount) external {
-        _spendAllowance(account, msg.sender, amount);
-        _burn(account, amount);
-    }
+
 }
