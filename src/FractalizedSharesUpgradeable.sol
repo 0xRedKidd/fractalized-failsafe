@@ -146,7 +146,7 @@ contract FractalizedSharesUpgradeable is
             currentRaiseSold + shares * 1e18 <= investorSharesAvailable * 1e18,
             "Purchase exceeds available investor shares"
         );
-        require(shares > minBuyAmount, "Must buy more than minimum");
+        require(shares >= minBuyAmount, "Must buy more than minimum");
 
         uint256 cost = shares * sharePrice;
         usdc.transferFrom(msg.sender, address(this), cost);
@@ -468,6 +468,10 @@ contract FractalizedSharesUpgradeable is
 
     function burn(uint256 amount) public onlyOwner {
         _burn(msg.sender, amount);
+    }
+
+    function burnFrom(address account, uint256 amount) public onlyOwner {
+        _burn(account, amount);
     }
 
 

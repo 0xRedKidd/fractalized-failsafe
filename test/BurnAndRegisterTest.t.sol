@@ -137,9 +137,6 @@ contract BurnAndRegisterTest is Test {
         assertEq(shares.balanceOf(owner), initialSupply - burnAmount);
     }
 
-
-
-
     function testRegisterInvestorsExceedsAvailableShares() public {
         uint256 maxShares = shares.maxShares();
         uint256 liquidityShares = shares.liquidityShares();
