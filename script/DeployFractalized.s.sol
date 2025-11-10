@@ -34,8 +34,8 @@ contract DeployScript is Script {
         FractalizedRegistry registry = new FractalizedRegistry();
         console.log("FractalizedRegistry deployed at:", address(registry));
 
-        address multisender_address = vm.envAddress("MULTISENDER_ADDRESS"); 
-        console.log("Using existing multisender deployed at:", (multisender_address));
+        // address multisender_address = vm.envAddress("MULTISENDER_ADDRESS"); 
+        // console.log("Using existing multisender deployed at:", (multisender_address));
 
         // --- Step 3: Deploy the FractalizedFactory ---
         // Deploy the NFT implementation required by the factory.

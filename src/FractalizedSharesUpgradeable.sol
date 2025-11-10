@@ -123,7 +123,7 @@ contract FractalizedSharesUpgradeable is
         whitelistEnabled = false;
 
         universalRouter = IUniversalRouter(
-            0xA51afAFe0263b40EdaEf0Df8781eA9aa03E381a3
+            0x6fF5693b99212Da76ad316178A184AB56D299b43
         );
         allowanceTransfer = IAllowanceTransfer(
             0x000000000022D473030F116dDEE9F6B43aC78BA3

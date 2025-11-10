@@ -55,7 +55,7 @@ contract FractalizedSharesIntegrationTest is Test {
     address constant positionManagerAddress = 0x4B2C77d209D3405F41a037Ec6c77F7F5b8e2ca80;
     address constant permit2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
     // Universal Router address.
-    address constant universalRouterAddress = 0xA51afAFe0263b40EdaEf0Df8781eA9aa03E381a3;
+    address constant universalRouterAddress = 0x6fF5693b99212Da76ad316178A184AB56D299b43;
 
     function setUp() public {
         owner = address(this);

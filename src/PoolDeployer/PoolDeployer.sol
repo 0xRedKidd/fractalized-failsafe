@@ -30,8 +30,8 @@ contract PoolDeployer is SafeCallback {
     address public currency0Address;
     address public currency1Address;
 
-    address public poolManagerAddress = 0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32;
-    address public positionManagerAddress = 0xd88F38F930b7952f2DB2432Cb002E7abbF3dD869;
+    address public poolManagerAddress = 0x498581fF718922c3f8e6A244956aF099B2652b2b;
+    address public positionManagerAddress = 0x7C5f5A4bBd8fD63184577525326123B519429bDc;
     address public permit2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
 
     bytes[] public params = new bytes[](2);
